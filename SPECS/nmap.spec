@@ -3,8 +3,12 @@ Summary: Network exploration tool and security scanner
 Name: nmap
 Epoch: 2
 Version: 6.40
+## We rebase ncat on newer version to have compatibility with nc
+## For doing this few upstream patches must be reverted
+## https://bugzilla.redhat.com/1460249
+%global ncat_version 7.50
 #global prerelease %{nil}
-Release: 7%{?dist}
+Release: 13%{?dist}
 # nmap is GPLv2
 # zenmap is GPLv2 and LGPLv2+ (zenmap/higwidgets) and GPLv2+ (zenmap/radialnet)
 # libdnet-stripped is BSD (advertising clause rescinded by the Univ. of California in 1999) with some parts as Public Domain (crc32)
@@ -16,9 +20,16 @@ Requires: %{name}-ncat = %{epoch}:%{version}-%{release}
 # VER=%{version}; tar xjf nmap-${VER}.tar.bz2; rm -rf nmap-${VER}/{libpcap,libpcre,macosx,mswin32}; tar cjf nmap-purified-${VER}.tar.bz2 nmap-${VER}
 #Source0: http://nmap.org/dist/%{name}-%{version}%{?prerelease}.tar.bz2
 Source0: %{name}-purified-%{version}%{?prerelease}.tar.bz2
+
+%if  "%{ncat_version}" != "%{version}"
+# VER=%{ncat_version}; tar xjf nmap-${VER}.tar.bz2; cd nmap-${VER}; tar cjf nmap-ncat-${VER}.tar.bz2 ncat
+Source4: %{name}-ncat-%{ncat_version}.tar.bz2
+%endif
+
 Source1: zenmap.desktop
 Source2: zenmap-root.pamd
 Source3: zenmap-root.consoleapps
+
 
 #prevent possible race condition for shtool, rhbz#158996
 Patch1: nmap-4.03-mktemp.patch
@@ -39,6 +50,17 @@ Patch8: nmap-6.40-logdebug.patch
 
 # sent upstream, for nmap <= 6.49, rhbz#1192143
 Patch9: nmap-6.40-allresolve.patch
+
+# https://bugzilla.redhat.com/1390326
+# backported upstream
+Patch10: nmap-6.40-trancated_dns.patch
+
+%if  "%{ncat_version}" != "%{version}"
+Patch11: nmap-6.40-ncat_%{ncat_version}.patch
+Patch12: nmap-6.40-ncat_memleak.patch
+%endif
+Patch13: nmap-6.40-add_eproto_handler.patch
+Patch14: nmap-6.40-ncat_early_error_reporting.patch
 
 URL: http://nmap.org/
 BuildRoot: %{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
@@ -90,16 +112,36 @@ uses.
 
 %prep
 %setup -q -n %{name}-%{version}%{?prerelease}
+
+%if  "%{ncat_version}" != "%{version}"
+# Replace ncat sources if needed
+rm -rf ncat
+tar -xf %{SOURCE4}
+%endif
+
 %patch1 -p1 -b .mktemp
 %patch2 -p1 -b .noms
 %patch4 -p1 -b .bz637403
 %patch5 -p1 -b .ncat_reg_stdin
 %patch6 -p1 -b .displayerror
 %patch7 -p1 -b .mantypo
+%patch10 -p1 -b .dns_resolve
+
+
+%if  "%{ncat_version}" != "%{version}"
+# Patch for newer/older ncat
+%patch11 -p1 -b .ncatrebase
+%patch12 -p1 -b .memleak
+%else
+# Patches which were accepted upstream and not needed in rebased version
 %patch8 -p1 -b .logdebug
 %patch9 -p1 -b .allresolve
+%endif
 
-#be sure we're not using tarballed copies of some libraries, 
+%patch14 -p1 -b .errorreporting
+%patch13 -p1 -b .eproto
+
+#be sure we're not using tarballed copies of some libraries,
 #we remove them when creating our own tarball, just check they are not present
 [ -z "$(ls -d 2>/dev/null libpcap libpcre macosx mswin32)" ] || exit 1
 
@@ -233,6 +275,24 @@ rm -rf $RPM_BUILD_ROOT
 %{_mandir}/man1/xnmap.1.gz
 
 %changelog
+* Wed Nov  8 2017 Pavel Zhukov <pzhukov@redhat.com> - 2:6.40-13
+- Resolves: #1436402 - nc from nmap ncat crash if ipv6 disabled
+
+* Fri Oct 20 2017 Pavel Zhukov <pzhukov@redhat.com> - 2:6.40-12
+- Add eproto to list of hanled errnos
+
+* Fri Sep 08 2017 Pavel Zhukov <pzhukov@redhat.com> - 2:6.40-11
+- Related: ##1460249 - Replace memleak patch with one provided by upstream
+
+* Mon Aug 21 2017 Pavel Zhukov <pzhukov@redhat.com> - 2:6.40-10
+- Related: #1460249 - Fix memory leaks (covscan errors)
+
+* Thu Aug 17 2017 Pavel Zhukov <pzhukov@redhat.com> - 2:6.40-9
+- Resolves: #1460249, #1436402, #1317924, #1379008 -  Rebase ncat on 7.50
+
+* Wed Aug 16 2017 Pavel Zhukov <pzhukov@redhat.com> - 2:6.40-8
+- Resolves: #1390326 - Failback to system resolver for truncated dns replies
+
 * Thu Jul 30 2015 Michal Hlavinka <mhlavink@redhat.com> - 2:6.40-7
 - explicitely disable modules we don't want to build to have consistent results (#1246453)
 
