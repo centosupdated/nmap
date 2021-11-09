@@ -13,7 +13,7 @@ Name: nmap
 Epoch: 2
 Version: 7.70
 #global prerelease TEST5
-Release: 5%{?dist}
+Release: 6%{?dist}
 # Uses combination of licenses based on GPL license, but with extra modification
 # so it got its own license tag rhbz#1055861
 License: Nmap
@@ -35,7 +35,7 @@ Patch2: nmap-4.52-noms.patch
 # upstream provided patch for rhbz#845005, not yet in upstream repository
 Patch5: ncat_reg_stdin.diff
 Patch6: nmap-6.25-displayerror.patch
-
+Patch7: nmap-safe_fd_functions.patch
 
 
 URL: http://nmap.org/
@@ -112,11 +112,7 @@ Requires(postun): %{_sbindir}/update-alternatives
 
 
 %prep
-%setup -q -n %{name}-%{version}%{?prerelease}
-%patch1 -p1 -b .mktemp
-%patch2 -p1 -b .noms
-%patch5 -p1 -b .ncat_reg_stdin
-%patch6 -p1 -b .displayerror
+%autosetup -p1 -n %{name}-%{version}%{?prerelease}
 
 #be sure we're not using tarballed copies of some libraries
 #rm -rf liblua libpcap libpcre macosx mswin32 ###TODO###
@@ -274,6 +270,9 @@ fi
 %endif
 
 %changelog
+* Wed Jul 21 2021 Pavel Zhukov <pzhukov@redhat.com> - 2:7.70-6
+- Use safe variants of FD_ functions (#1914733)
+
 * Thu Mar 28 2019 Pavel Zhukov <pzhukov@redhat.com> - 2:7.70-5
 - Resolves: #1653119 - Manage nc symlink using alternatives
 
