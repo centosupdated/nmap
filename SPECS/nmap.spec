@@ -13,7 +13,7 @@ Name: nmap
 Epoch: 2
 Version: 7.70
 #global prerelease TEST5
-Release: 6%{?dist}
+Release: 7%{?dist}
 # Uses combination of licenses based on GPL license, but with extra modification
 # so it got its own license tag rhbz#1055861
 License: Nmap
@@ -36,6 +36,9 @@ Patch2: nmap-4.52-noms.patch
 Patch5: ncat_reg_stdin.diff
 Patch6: nmap-6.25-displayerror.patch
 Patch7: nmap-safe_fd_functions.patch
+
+# https://github.com/nmap/nmap/pull/2247
+Patch8: nmap_resolve_config.patch
 
 
 URL: http://nmap.org/
@@ -270,6 +273,9 @@ fi
 %endif
 
 %changelog
+* Wed May 04 2022 Martin Osvald <mosvald@redhat.com> - 2:7.70-7
+- Do not listen on ipv6 if it's disabled (#1899824)
+
 * Wed Jul 21 2021 Pavel Zhukov <pzhukov@redhat.com> - 2:7.70-6
 - Use safe variants of FD_ functions (#1914733)
 
