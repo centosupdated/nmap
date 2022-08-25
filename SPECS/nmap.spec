@@ -13,7 +13,7 @@ Name: nmap
 Epoch: 2
 Version: 7.70
 #global prerelease TEST5
-Release: 7%{?dist}
+Release: 8%{?dist}
 # Uses combination of licenses based on GPL license, but with extra modification
 # so it got its own license tag rhbz#1055861
 License: Nmap
@@ -40,6 +40,8 @@ Patch7: nmap-safe_fd_functions.patch
 # https://github.com/nmap/nmap/pull/2247
 Patch8: nmap_resolve_config.patch
 
+# https://bugzilla.redhat.com/show_bug.cgi?id=2120294
+Patch9: nmap-ipv6_literal_proxy.patch
 
 URL: http://nmap.org/
 BuildRequires: gcc-c++
@@ -273,6 +275,9 @@ fi
 %endif
 
 %changelog
+* Tue Aug 23 2022 Martin Osvald <mosvald@redhat.com> - 2:7.70-8
+- Resolves: #2120294 - wrong connect format
+
 * Wed May 04 2022 Martin Osvald <mosvald@redhat.com> - 2:7.70-7
 - Do not listen on ipv6 if it's disabled (#1899824)
 
