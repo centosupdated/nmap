@@ -7,7 +7,7 @@ Name: nmap
 Epoch: 3
 Version: 7.91
 #global prerelease TEST5
-Release: 10%{?dist}
+Release: 12%{?dist}
 Summary: Network exploration tool and security scanner
 URL: http://nmap.org/
 # Uses combination of licenses based on GPL license, but with extra modification
@@ -35,6 +35,9 @@ Patch9: nmap-safe_fd_functions.patch
 
 ## https://github.com/nmap/nmap/commit/f6b40614e4a8131394792d590965f8af3c635323.patch
 Patch10: nmap-unix_crash.patch
+
+# https://github.com/nmap/nmap/commit/169d7e5a922ef8e63b51ee2bdf4fd4ad60ed2689.patch
+Patch11: ncat-proxy.patch
 
 BuildRequires: automake make
 BuildRequires: autoconf
@@ -157,6 +160,12 @@ fi
 %{_mandir}/man1/ncat.1.gz
 
 %changelog
+* Tue Jan 10 2023 Martin Osvald <mosvald@redhat.com> - 3:7.91-12
+- Enhanced TMT testing for centos-stream (#2159206)
+
+* Fri Nov 25 2022 Martin Osvald <mosvald@redhat.com> - 3:7.91-11
+- ncat does not work with --proxy (#2140101)
+
 * Mon Aug 09 2021 Mohan Boddu <mboddu@redhat.com> - 3:7.91-10
 - Rebuilt for IMA sigs, glibc 2.34, aarch64 flags
   Related: rhbz#1991688
